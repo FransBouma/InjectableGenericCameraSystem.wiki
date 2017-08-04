@@ -10,6 +10,10 @@ There are two wrappers: one for the Device and one for the DeviceContext. The wr
 
 The ID3D11PixelShader object returned by `CreatePixelShader` is stored with the hash calculated from the buffer and length. In `PSSetShader` the ID3D11PixelShader instance is passed in and we can then look it up in our lookup and see whether its hash matches a list of blocked shaders. 
 
+3D Migoto uses for hunting a 'skip' system, where it skips all draw calls which refer to the current hunted shader. This is cumbersome for us as it requires a lot of code. The other way it allows hunting is by replacing it with a pink coloring shader. This is easier and what we need: we'll replace the shader with a simple 'discard' shader for every pixel. 
+
+3D migito's HackerContext.cpp, line 497 (BeforeDraw), shows how to switch the shader with the one we'll use for a shader that has to be hidden. We'll also use this system for hunting and for when a shader needs to be blocked, as it's effectively the same thing. Use the above reference to find the info we need to build this.
+
 ### How it works
 
 * user presses a key which marks 'start hunting'. This clears the known hashes of shaders to block in memory
