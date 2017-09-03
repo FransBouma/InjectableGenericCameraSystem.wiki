@@ -24,7 +24,6 @@ The ID3D11PixelShader object returned by `CreatePixelShader` is stored with the 
 * at any time the user can press the 'toggle' key which will simply set the 'block' bool variable so all shaders matching the hashes currently in the list of shaders to block are blocked. 
 
 #### Blocking shaders
-When PSSetShader is called (happens for every draw call every frame), and the passed in shader object's hash value is in the list of shaders to block and the block boolean is true, the call is changed by passing null to the actual DeviceContext. If the shader isn't in the list of shaders to block, or the block boolean isn't true, the passed in shader object is passed on to the actual device context's PSSetShader method as-is. 
+When PSSetShader is called (happens for every draw call every frame), and the passed in shader object's hash value is in the list of shaders to block and the block boolean is true, the call is changed by passing the pointer to the shader object we created ourselves which simply discards any pixel. 
 
-##### Investigation needed
-It might be passing null instead of the real pixelshader results in black pixels, simply because there's no shading. This requires testing. If that's the case, we need to compile a generic shader which simply discards all pixels and pass the object of that shader instead of null. 
+Passing null as the pixelshader object simply makes the polygon being rendered with the active default color, so the polygon is simply not shaded. This isn't what we want, even though it might be enough for some games' HUD. 
