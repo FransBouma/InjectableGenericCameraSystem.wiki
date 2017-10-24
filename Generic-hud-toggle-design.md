@@ -27,3 +27,35 @@ The ID3D11PixelShader object returned by `CreatePixelShader` is stored with the 
 When PSSetShader is called (happens for every draw call every frame), and the passed in shader object's hash value is in the list of shaders to block and the block boolean is true, the call is changed by passing the pointer to the shader object we created ourselves which simply discards any pixel. 
 
 Passing null as the pixelshader object simply makes the polygon being rendered with the active default color, so the polygon is simply not shaded. This isn't what we want, even though it might be enough for some games' HUD. 
+
+### When it does work and when it doesn't.
+After implementing the above, it's essential that the shader upload call can be intercepted. This is the weak spot, as often a game uploads the shaders for GUI/2D elements right at the start, as they need it for the main menu too. If the code is injected after that, it won't work. 
+
+This is a weak spot, and can't be solved. The only way to do this is by intercepting all calls at the Dx level, ala reshade. 
+
+#### Shader interception based on heuristics
+Another way to find shaders is by using heuristics of when they're used. The idea is that a 2D shader to e.g. render a HUD element isn't used elsewhere but to render a 2D element. To be able to do that, the code should calculate a 'Draw call Signature', which is built from entropy obtained from the current state of the API. See: https://github.com/FransBouma/InjectableGenericCameraSystem/blob/ShaderTogglerTestCode/DrawCallSignatureElements.txt for a list of entropy elements to use. 
+
+Below is a quick description of how it works. 
+
+##### Draw Call Signature
+To calculate the draw call signature, the elements described [here](https://github.com/FransBouma/InjectableGenericCameraSystem/blob/ShaderTogglerTestCode/DrawCallSignatureElements.txt) are used. This results in a value when packed together, and that value is the signature of that call. The idea is that that signature is unique. 
+
+##### Procedure of creating a HUD toggle this way
+The following steps are used to create a hud toggle this way
+
+* Mark mode: the user marks the shaders like in 3D migoto. This collects the pointers as passed to PSSetShader. 
+* Learn mode: with the marked pointers (as obtained from PSSetShader), the draw call signature of every call which uses the pointers is collected. This could mean there are multiple signatures for each shader pointer. 
+
+When the user is done with the learn mode, the dataset can be persisted. This simply means that the collected draw call signatures are persisted. 
+
+When the game is restarted, the call signatures are loaded and used to find the shader pointers again:
+
+- per draw call, get the pixelshader pointer from PSSetShader
+- check if it's a known pixel shader. 
+- A: if yes: check if it's blocked. If yes: ignore the draw call. If no, proceed as normal. Done
+- B: if no: calculate the draw call signature. If the signature is in the list of signatures loaded, the pixelshader is marked as 'known' and tied to the draw call signature. Then go to A. 
+
+If the user invokes the hud toggle (so the tool has to block all shaders marked), all shaders in the list as tied to a draw call signature, are then marked as 'blocked'. If a draw call then uses such a shader, it will end up in 'A'. 
+
+If a shader isn't known (so it ends up in 'B') the draw call signature is calculated and if the signature is unknown (so not in the list of signatures loaded from disk) the shader is marked as 'known', so the call signature won't be recalculated over and over. As the shader won't be in the list of blockable shaders, the next time the call comes through it will be seen as a known shader, it's not blocked and thus the call will go through without a problem.
