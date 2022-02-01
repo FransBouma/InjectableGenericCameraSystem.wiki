@@ -1,5 +1,8 @@
 ## General hud toggle system
 
+(Outdated. It can be done with Reshade 5 now. See: https://discord.com/channels/586242553746030596/677946763239489537/938066945138376735. Basically it means catching the hashes for the shaders we want to block, then deny the drawcalls which bind the shader)
+
+
 This system is based on an interceptor similar to Reshade and 3D Migoto: it wraps the DXGI device and device context and simply intercepts calls to those objects. It's key to have this in a dll which is named d3d11.dll or dxgi.dll. It would be great if it can be merged with reshade, but as reshade doesn't always work it might be a good idea to first try it out for ourselves based on a fork of reshade. 
 
 ### Hashes
